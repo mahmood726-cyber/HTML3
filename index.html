@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fragility Index Studio</title>
+<meta property="og:title" content="Fragility Index Studio">
+<meta property="og:description" content="Fragility Index, Fragility Quotient and Reverse Fragility Index for 2x2 RCT tables. Fisher-exact + chi-square, modify-one-arm-only. Offline, dependency-free.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --c-ink:#1a1a1a; --c-ink-2:#555a5f; --c-annot:#7a8086; --c-grid:#e7e9ec;
+    --c-axis:#c2c6cb; --c-null:#9aa0a6; --c-verdict-warn:#E69F00;
+    --cat-1:#0072B2; --c-against:#D55E00; --cat-3:#009E73;
+    --t-font-serif:Georgia,'Times New Roman',serif;
+    --t-font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --accent:#7A1FA0; --bg:#fbfbfa; --card:#fff; --line:#e2e4e7; --warn:#9a6a00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--c-ink);font-family:var(--t-font-sans);line-height:1.5}
+  header{padding:26px 22px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+  h1{margin:0;font-family:var(--t-font-serif);font-size:24px;font-weight:600}
+  .sub{color:var(--c-ink-2);font-size:14px;margin-top:4px;max-width:780px}
+  main{max-width:1080px;margin:0 auto;padding:20px 22px 60px;display:grid;gap:20px;grid-template-columns:1fr}
+  @media(min-width:900px){main{grid-template-columns:350px 1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--c-ink-2)}
+  label{display:block;font-size:13px;color:var(--c-ink-2);margin:10px 0 3px}
+  input,select{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:7px;font-size:14px;font-family:inherit;background:#fff}
+  .grid2x2{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px;align-items:center;margin-top:6px}
+  .grid2x2 .hd{font-size:12px;color:var(--c-annot);text-align:center;text-transform:uppercase}
+  .grid2x2 .rl{font-size:13px;color:var(--c-ink-2)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hint{font-size:12px;color:var(--c-annot);margin-top:4px}
+  .big{font-size:34px;font-family:var(--t-font-serif);font-weight:600}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 4px}
+  .kpi .box{border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center}
+  .kpi .lab{font-size:12px;color:var(--c-annot);text-transform:uppercase;letter-spacing:.03em}
+  .verdict{padding:12px 13px;border-radius:8px;font-size:14px;margin-top:6px;font-weight:600}
+  .verdict.frag{background:#fff8ea;border:1px solid #f0e0b8;color:var(--warn)}
+  .verdict.robust{background:#e9f6ee;border:1px solid #b9e3c8;color:#1c7a3e}
+  .verdict.rev{background:#f1ecf6;border:1px solid #d9c9e6;color:#6a2a8c}
+  svg{width:100%;height:auto;display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th,td{text-align:right;padding:6px 7px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:11px;text-transform:uppercase;color:var(--c-annot);border-bottom:1.5px solid var(--c-axis)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:10px 14px;font-size:14px;cursor:pointer;font-family:inherit;margin-top:14px;width:100%}
+  button.sec{background:#eef2f6;color:var(--c-ink);margin-top:8px}
+  .prov{font-size:12px;color:var(--c-annot);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  code{background:#f1f3f5;padding:1px 5px;border-radius:4px;font-size:12px}
+  .note{font-size:12px;color:var(--c-annot);margin-top:8px}
+  footer{max-width:1080px;margin:0 auto;padding:0 22px 40px;color:var(--c-annot);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fragility Index Studio</h1>
+  <div class="sub">How many patients' outcomes would have to flip to overturn an RCT's statistical significance? Enter a 2×2 table and get the Fragility Index, Fragility Quotient, and (for non-significant trials) the Reverse Fragility Index — with the full modification trace. Offline, dependency-free.</div>
+</header>
+<main>
+  <section class="card">
+    <h2>2×2 outcome table</h2>
+    <div class="grid2x2">
+      <div></div><div class="hd">Events</div><div class="hd">Non-events</div>
+      <div class="rl">Arm 1 (control)</div>
+      <div><input id="a" type="number" step="1" min="0" value="20"></div>
+      <div><input id="b" type="number" step="1" min="0" value="80"></div>
+      <div class="rl">Arm 2 (treatment)</div>
+      <div><input id="c" type="number" step="1" min="0" value="6"></div>
+      <div><input id="d" type="number" step="1" min="0" value="94"></div>
+    </div>
+    <div class="hint">Enter events and non-events per arm (non-events = arm total − events).</div>
+
+    <div class="row">
+      <div><label for="alpha">Significance α</label>
+        <select id="alpha"><option value="0.05">0.05</option><option value="0.01">0.01</option><option value="0.10">0.10</option></select></div>
+      <div><label for="test">Test</label>
+        <select id="test"><option value="fisher">Fisher exact</option><option value="chisq">Chi-square (Yates)</option></select></div>
+    </div>
+
+    <button id="run">Compute</button>
+    <button id="ex" class="sec">Load example</button>
+
+    <div class="prov">
+      <b>Provenance.</b> The index is found by flipping one patient at a time in
+      <b>a single arm</b> (Walsh et al. 2014), recomputing the two-sided p-value
+      until significance flips. FI changes flip it; FI−1 changes do not.
+      Fragility Quotient = FI ÷ total N. Reverse FI applies when the trial is not
+      significant.
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Result</h2>
+      <div class="kpi">
+        <div class="box"><div class="lab" id="filab">Fragility Index</div><div class="big" id="fi">—</div></div>
+        <div class="box"><div class="lab">Fragility Quotient</div><div class="big" id="fq">—</div></div>
+      </div>
+      <div class="verdict" id="verdict">Enter a table and press Compute.</div>
+      <div class="note" id="vnote"></div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h2>P-value trajectory</h2>
+      <svg id="curve" aria-label="P-value as outcomes are flipped in one arm"></svg>
+      <div class="hint">Each step flips one patient (non-event → event) in the modified arm; the dashed line is α.</div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h2>Modification trace</h2>
+      <table id="tbl"><thead><tr><th>Step</th><th>Arm 1 (E / NE)</th><th>Arm 2 (E / NE)</th><th>two-sided p</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</main>
+<footer>
+  Fragility Index Studio · single-file, offline · trajectory by the e156 chart-kit ·
+  MIT licensed. The Fragility Index is a robustness heuristic, not a replacement for the confidence interval or effect size.
+</footer>
+
+<script src="chartkit.js"></script>
+<script src="engine.js"></script>
+<script>
+(function(){
+  var F = window.FragilityEngine, $ = function(id){return document.getElementById(id);};
+  function ival(id){ var v=parseInt($(id).value,10); return isFinite(v)&&v>=0?v:0; }
+
+  function compute(){
+    var a=ival('a'), b=ival('b'), c=ival('c'), d=ival('d');
+    var alpha=parseFloat($('alpha').value), test=$('test').value;
+    var r=F.fragility(a,b,c,d,{alpha:alpha,test:test,yates:true});
+
+    var fi=$('fi'), fq=$('fq'), filab=$('filab'), v=$('verdict'), note=$('vnote');
+    if(r.significant){
+      filab.textContent='Fragility Index';
+      fi.textContent=r.FI==null?'—':r.FI;
+      fq.textContent=r.FQ==null?'—':r.FQ.toFixed(3);
+      var frag=r.FI!=null && r.FI<=3;
+      v.className='verdict '+(frag?'frag':'robust');
+      v.textContent=(r.FI==null?'Significance could not be reversed.':
+        'Flipping just '+r.FI+' patient'+(r.FI===1?'':'s')+' in arm '+r.arm+' (non-event → event) overturns significance.')+
+        '  Baseline two-sided p = '+r.p0.toFixed(4)+'.';
+      note.textContent=r.FI==null?'':(frag
+        ? 'A Fragility Index of '+r.FI+' is small — the result hinges on very few outcomes.'
+        : 'Index of '+r.FI+' (FQ '+r.FQ.toFixed(3)+'); compare against the number of patients lost to follow-up.');
+    } else {
+      filab.textContent='Reverse Fragility Index';
+      fi.textContent=r.reverseFI==null?'—':r.reverseFI;
+      fq.textContent=r.FQ==null?'—':r.FQ.toFixed(3);
+      v.className='verdict rev';
+      v.textContent=(r.reverseFI==null?'Significance could not be reached within one arm.':
+        'The trial is not significant; flipping '+r.reverseFI+' patient'+(r.reverseFI===1?'':'s')+' in arm '+r.arm+' would make it significant.')+
+        '  Baseline two-sided p = '+r.p0.toFixed(4)+'.';
+      note.textContent='Reverse fragility measures how close a "negative" trial sits to the significance threshold.';
+    }
+    drawCurve(r, alpha);
+    fillTable(r);
+  }
+
+  function drawCurve(r, alpha){
+    var pts=[{x:0,y:r.p0}];
+    r.trace.forEach(function(s){ pts.push({x:s.step,y:s.p}); });
+    var series=[{points:pts,label:'p',color:'var(--accent, #7A1FA0)'}];
+    var opts={claim:'P-value as outcomes flip in one arm', estimand:'two-sided '+(r.test==='chisq'?'chi-square':'Fisher')+' p vs modifications',
+      xLabel:'patients flipped in arm '+(r.arm||'—'), yLabel:'two-sided p', yFrom0:true,
+      yRef:[{y:alpha,label:'α = '+alpha}], scatter:[]};
+    if(r.trace.length){ var last=r.trace[r.trace.length-1]; opts.xMarker={x:last.step,label:(r.significant?'FI':'rev-FI')+' = '+last.step}; }
+    try{ window.ChartKit.renderCurve($('curve'), series, opts); }catch(e){}
+  }
+
+  function fillTable(r){
+    var tb=$('tbl').querySelector('tbody'); tb.innerHTML='';
+    var base=document.createElement('tr');
+    base.innerHTML='<td>0 (observed)</td><td>'+ival('a')+' / '+ival('b')+'</td><td>'+ival('c')+' / '+ival('d')+'</td><td>'+r.p0.toFixed(4)+'</td>';
+    tb.appendChild(base);
+    r.trace.forEach(function(s){ var tr=document.createElement('tr');
+      tr.innerHTML='<td>'+s.step+'</td><td>'+s.table[0]+' / '+s.table[1]+'</td><td>'+s.table[2]+' / '+s.table[3]+'</td><td>'+s.p.toFixed(4)+'</td>';
+      tb.appendChild(tr); });
+  }
+
+  $('run').addEventListener('click', compute);
+  $('ex').addEventListener('click', function(){
+    $('a').value='20'; $('b').value='80'; $('c').value='6'; $('d').value='94';
+    $('alpha').value='0.05'; $('test').value='fisher'; compute();
+  });
+  compute();
+})();
+</script>
+</body>
+</html>
